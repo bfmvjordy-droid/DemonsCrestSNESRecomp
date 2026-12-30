@@ -106,3 +106,38 @@ El README indica además que seis formas están implementadas en la lógica, per
 - Se identificó que el pipeline más relevante para continuar la investigación está en DemonsCrestPythonPort.
 - Se constató que assets generados y capturas locales están ignorados por Git, por lo que no se presume acceso a esos datos.
 - No se modificó ningún archivo de código ni recurso del juego.
+
+
+## Auditoría técnica del pipeline de sprites — 2026-12-29
+
+### Herramientas y flujo documentados en DemonsCrestPythonPort
+
+**[DOCUMENTADO, `docs/TOOLING.md` y `tools/dc_extract/bake_sheet_anim.py`]**
+- `bake_sheet_anim.py` define especificaciones medidas por objetivo (sheet, especie/forma, bandas o cajas manuales, duración y recuentos esperados) y genera PNGs y metadatos authored.
+- El flujo mantiene un subdirectorio por objetivo bajo `assets/authored/sprites/<target>/`, para evitar colisiones y permitir rehacer una extracción sin borrar otras.
+- Las entradas de enemigos/bosses se fusionan en `assets/authored/species_anim.json`; las formas de jugador se escriben en `player_forms.json` (formas 1–5) o `player_anim.json` (forma base).
+- La librería `sheet_lib.py` ofrece análisis de sheets, extracción de poses, composición de hojas de contacto y anclaje. La documentación indica que el recorte se hace con cajas/bandas medidas y que el fondo se elimina por inundación desde los bordes para preservar píxeles oscuros interiores.
+- Los sheets etiquetados no son una cronología fiable de animación; para capturas reales se prefiere el pipeline OAM/oracle.
+
+### OAM y sprites derivados directamente del juego
+
+**[DOCUMENTADO, README.md de DemonsCrestNativePort]**
+- El port nativo declara un decodificador de metasprites OAM en `$8B:8000`.
+- También declara que los sprites de especies se recuperan mediante capturas del oracle, coincidencia de firmas OAM con `match_group_from_oam.py` y composición mediante `compose_rom_metasprite` en `bake_rom_species.py`.
+- La documentación declara 23 de 25 especies referenciadas por salas con arte propio (261 de 269 objetos colocados, 97%). Esta cifra es un estado declarado por el README; no se ejecutó aquí una auditoría de assets ni una regresión para verificarla.
+- La documentación advierte que el juego puede transmitir CHR OBJ distinto por frame de animación; por ello, para el Hippogriff se hornea cada pose con el VRAM/CGRAM del frame que la dibuja. Esto explica por qué una captura aislada puede no contener todos los tiles de una animación.
+
+### Límites y conclusiones
+
+- **[VERIFICADO]** Se leyó la documentación de herramientas y el código de `bake_sheet_anim.py`; también se leyó el README del port nativo.
+- **[NO VERIFICADO]** No se ha inspeccionado todavía el cuerpo completo del decodificador OAM ni se han ejecutado `match_group_from_oam.py` o `bake_rom_species.py`.
+- **[NO VERIFICADO]** No se han abierto ni comparado atlas PNG, capturas VRAM/OAM/CGRAM ni salidas locales, ya que los assets y capturas necesarios pueden estar ignorados por Git.
+- **Conclusión provisional:** el camino técnicamente más fiel para recuperar sprites originales es el pipeline de captura OAM + VRAM/CGRAM + composición de metasprite. El baker de sheets etiquetados es una vía secundaria para cubrir huecos, no una fuente de timing original.
+
+### Próximo paso
+Inspeccionar los archivos concretos `match_group_from_oam.py`, `bake_rom_species.py`, `extract.py` y las rutinas de decodificación OAM del port nativo; determinar entradas/salidas, supuestos de formato y dependencias de capturas locales. Después, revisar específicamente el camino de Area 1 y las referencias históricas a `$80:D977` y `$80:D9A7`.
+
+### 2026-12-29 — Segunda auditoría documental
+- Se registró el diseño de `bake_sheet_anim.py` y la distinción entre extracción por sheets y extracción OAM del juego.
+- Se documentó el pipeline OAM descrito por el README del port nativo y sus límites de verificación.
+- No se modificó código ni assets.
