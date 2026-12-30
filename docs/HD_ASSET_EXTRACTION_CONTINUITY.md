@@ -40,20 +40,59 @@ Repositorios visibles mediante la conexión de GitHub:
 
 **Permisos:** la consulta del repositorio DemonsCrestSNESRecomp mostró permisos de push en la conexión usada en esta sesión. No se ha realizado ninguna modificación previa a este archivo.
 
-## Estado actual de continuidad
+## Auditoría de solo lectura — 2026-12-29
 
-- **[VERIFICADO]** Este archivo se crea como punto central de continuidad.
-- **[VERIFICADO]** Se identificaron los cuatro repositorios anteriores.
-- **[NO VERIFICADO]** No se ha recuperado el historial completo del chat anterior.
-- **[NO VERIFICADO]** No se han inspeccionado todavía todos los archivos, scripts, atlas, capturas ni commits necesarios para reconstruir el estado exacto de la extracción.
+### DemonsCrestPythonPort
+
+**[DOCUMENTADO, README.md leído en GitHub]** Este repositorio se identifica como implementación viva en Python + raylib y dice contener assets derivados de ROM, capturas, documentación de investigación y pruebas. Su README declara que `assets/generated/` y `captures/` están ignorados por Git y se regeneran localmente con `tools/build_assets.sh`, usando la ROM USA propia y las capturas locales. Por tanto, el árbol público no garantiza que estén disponibles los binarios/capturas reales del usuario.
+
+**[DOCUMENTADO, README.md]** El README enumera el pipeline:
+- `tools/dc_extract/` para extracción y horneado de recursos.
+- `tools/oracle/` para capturas y consultas al runner de referencia.
+- `tools/build_assets.sh` como entrada de regeneración.
+- `dcpy/assets.py`, `dcpy/anim.py` y `dcpy/render.py` como consumidores/renderizador de recursos.
+- `docs/SPRITE_SHEET_EXTRACTION.md` como guía de extracción de hojas de sprites.
+
+**[DOCUMENTADO, docs/SPRITE_SHEET_EXTRACTION.md leído]** La guía especifica que:
+- Los sheets de referencia están en `docs/sprites/*.gif` y `*.png`; suelen ser imágenes estáticas etiquetadas y no cronologías animadas.
+- Los recursos creados por el proceso de sheets se escriben en `assets/authored/sprites/<target>/` y en JSON de animación authored.
+- No se debe editar `assets/generated/` para ese flujo; es contenido derivado de ROM y regenerable.
+- La herramienta principal genérica es `tools/dc_extract/bake_sheet_anim.py`, con apoyo de `sheet_report.py`, `sheet_captions.py` y `sheet_lib.py`.
+- Para sprites con captura real del juego, la guía prioriza el pipeline OAM/ROM sobre usar un sheet de referencia como cronología.
+- El inventario de la guía marca varios bosses y las cinco formas authored como hechos, pero deja pendientes Holothurion, partes de Crawler/Ovnunu/Scula, enemigos y NPCs. Estos son estados documentados en esa guía, no verificación de los assets locales en esta sesión.
+
+**[DOCUMENTADO, README.md]** El README de Python declara que las formas authored 1–5 están en `player_forms.json`; la forma base usa `player_anim.json`. También declara que el contenido de campaña sigue incompleto y enumera especies y pistas de audio pendientes. Esto no debe confundirse con el estado específico de extracción HD.
+
+### DemonsCrestNativePort
+
+**[DOCUMENTADO, README.md leído en GitHub]** El README describe un port C11 + raylib de referencia. Entre las capacidades de extracción que documenta están:
+- decodificador de metasprites OAM desde `$8B:8000`;
+- atlas BG por área, extraídos de CHR/paletas;
+- extracción de sprites del jugador/objetos desde OAM;
+- extracción de especies mediante capturas del oracle y herramientas en `tools/dc_extract/`;
+- generación de imágenes y JSON de animación por especie.
+
+El README indica además que seis formas están implementadas en la lógica, pero que aún hacen falta sheets/animaciones OAM reales por forma. Es una distinción importante entre lógica de forma y arte visual completo.
+
+### DemonsCrestSNESRecomp
+
+**[DOCUMENTADO, README.md leído previamente]** El proyecto es un runner/recompilación nativa de PC basada en SNESRecomp. Su documentación describe captura/avance determinista de frames. El README señala que una captura de pantalla no avanza el juego por sí misma y que los clientes deben sincronizar la lectura con el frame objetivo. No se ha auditado aún el código del capturador en esta sesión.
+
+## Hallazgos y límites de esta auditoría
+
+- **[VERIFICADO]** Los tres README y la guía de sprite sheets mencionados fueron leídos desde la rama pública `main` mediante GitHub.
+- **[NO VERIFICADO]** No se descargaron ni inspeccionaron los assets locales ignorados por Git (`assets/generated/`, `assets/authored/` si está ignorado, `captures/`).
+- **[NO VERIFICADO]** No se ejecutó ningún extractor, capturador, build ni prueba.
+- **[NO VERIFICADO]** No se inspeccionaron todavía los contenidos completos de `bake_sheet_anim.py`, `sheet_lib.py`, el decodificador OAM ni las rutinas de memoria citadas en el resumen histórico.
+- **[NO VERIFICADO]** No se puede confirmar desde los repositorios públicos el objetivo histórico de 546 frames ni el resultado de las fases A–D del capturador.
 
 ## Próximas tareas
 
-1. Inspeccionar el árbol y los commits actuales de los repositorios pertinentes, sin modificar nada.
-2. Localizar los scripts de extracción, datos de entrada documentados, atlas y capturas existentes.
-3. Revisar el capturador y recuperar su estado real, incluyendo el objetivo de 546 frames si sigue siendo aplicable.
-4. Retomar el análisis de metasprites, tablas gráficas y paletas a partir de evidencia reproducible.
-5. Actualizar este documento con rutas exactas, comandos, resultados y estado de verificación tras cada tarea.
+1. Leer `docs/TOOLING.md`, `docs/SESSION_HANDOFF.md` y los documentos específicos de OAM/metasprites.
+2. Inspeccionar `tools/dc_extract/bake_sheet_anim.py`, `sheet_lib.py` y las herramientas OAM citadas por la documentación.
+3. Localizar la implementación concreta del decodificador `$8B:8000` y contrastar las rutinas `$80:D977` y `$80:D9A7` con el código/documentación.
+4. Determinar qué recursos están versionados y cuáles requieren archivos locales del usuario.
+5. Actualizar el estado de esta auditoría después de cada lectura o prueba, sin modificar assets ni código sin autorización.
 
 ## Registro de cambios
 
@@ -61,3 +100,9 @@ Repositorios visibles mediante la conexión de GitHub:
 - Se crea este documento para conservar el contexto recuperado y evitar perder decisiones entre conversaciones.
 - No se modifican otros archivos.
 - No se afirma que los resultados históricos estén verificados en el estado actual del repositorio.
+
+### 2026-12-29 — Primera auditoría documental de repositorios
+- Se inspeccionaron los README de DemonsCrestPythonPort y DemonsCrestNativePort y la guía `docs/SPRITE_SHEET_EXTRACTION.md`.
+- Se identificó que el pipeline más relevante para continuar la investigación está en DemonsCrestPythonPort.
+- Se constató que assets generados y capturas locales están ignorados por Git, por lo que no se presume acceso a esos datos.
+- No se modificó ningún archivo de código ni recurso del juego.
